@@ -42,6 +42,10 @@ if [[ -z "$LESSOPEN" ]] && (( $#commands[(i)lesspipe(|.sh)] )); then
   export LESSOPEN="| /usr/bin/env $commands[(i)lesspipe(|.sh)] %s 2>&-"
 fi
 
+if [[ -z "$MANPAGER" ]] && (( $+commands[bat] )); then
+  export MANPAGER='bat -plman'
+fi
+
 # Drop stale PATH entries injected by macOS path_helper.
 () {
   local -a kept
