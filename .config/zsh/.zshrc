@@ -54,6 +54,13 @@ bindkey "^H"   backward-kill-word
 bindkey -M menuselect '?' history-incremental-search-forward
 bindkey -M menuselect '/' history-incremental-search-backward
 
+# Word motions and kills stop at path separators.
+WORDCHARS=${WORDCHARS//\/}
+
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey "^X^E" edit-command-line
+
 # Replace the shell rather than re-sourcing config into a live one.
 function reload() { exec zsh -l }
 
@@ -66,6 +73,13 @@ esac
 (( $+commands[fzf] )) && eval "$(fzf --zsh)"
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 command -v picky >/dev/null && eval "$(picky completions zsh)"
+# fzf's default walker skips dotfiles; fd also honours ignore files.
+if (( $+commands[fd] )); then
+    export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git --exclude .jj'
+    export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
+fi
+
+source "$ZDOTDIR/functions.zsh"
 
 function zsh_update_plugins() {
     local repo_dir="${ZPLUGIN_DIR:A:h:h:h}"
