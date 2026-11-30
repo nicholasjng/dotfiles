@@ -40,6 +40,25 @@ the limit. `JJPROMPT_SYMBOL` changes the prompt symbol, and
 Run `zsh_update_plugins` to update the plugin submodules to their upstream tips.
 Commit the changed submodule references to keep other installations in sync.
 
+## Shell helpers
+
+`.config/zsh/functions.zsh` defines a few interactive helpers:
+
+- `va` activates the nearest `.venv` at or above the current directory.
+- `mkcd DIR` creates a directory and enters it; `tmpcd` does the same for a fresh temporary one.
+- `cdr` jumps to the repository root (jj or git).
+- `reload` replaces the shell with a fresh login shell.
+
+Key bindings: `Ctrl-X Ctrl-E` edits the command line in `$EDITOR`, `Ctrl-X b`
+inserts a jj bookmark picked with fzf, and `Ctrl-X j` inserts a jj change ID.
+
+History is kept in `$XDG_STATE_HOME/zsh/history` (default `~/.local/state/zsh/history`),
+outside the repo.
+
+The jj config adds two aliases: `jj sync` fetches and rebases the current branch
+onto `trunk()`, and `jj ship` advances the nearest bookmark and pushes it.
+Arguments to `jj ship` go to `jj bookmark advance`, e.g. `jj ship --to @-`.
+
 ## Rust tools
 
 `Cargofile` lists Rust tools built from source, one git repo per line, like
