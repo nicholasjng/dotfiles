@@ -5,7 +5,7 @@ My personal dotfiles for macOS.
 ## Installation
 
 ```sh
-git clone https://github.com/nicholasjunge/dotfiles
+git clone https://github.com/nicholasjng/dotfiles
 cd dotfiles
 bash bootstrap.sh
 ```
