@@ -16,6 +16,14 @@ export LC_ALL=en_US.UTF-8
 
 typeset -gU cdpath fpath mailpath path
 
+# Before building path: shellenv puts Homebrew's dirs first.
+() {
+  local brew
+  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+    [[ -x $brew ]] && { eval "$($brew shellenv)"; return }
+  done
+}
+
 path=(
   $HOME/{,s}bin(N)
   $HOME/.local/bin
@@ -32,10 +40,6 @@ fi
 
 if [[ -z "$LESSOPEN" ]] && (( $#commands[(i)lesspipe(|.sh)] )); then
   export LESSOPEN="| /usr/bin/env $commands[(i)lesspipe(|.sh)] %s 2>&-"
-fi
-
-if (( $+commands[brew] )); then
-  eval "$(brew shellenv)"
 fi
 
 # Drop stale PATH entries injected by macOS path_helper.
