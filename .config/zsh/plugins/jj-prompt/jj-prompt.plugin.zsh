@@ -21,13 +21,6 @@ jjprompt_repo_type() {
   done
 }
 
-# Commit count in $REPLY.
-jjprompt_revcount() {
-  local out
-  out=$(command jj log --ignore-working-copy --no-graph --color=never -r "$1" -T '"."' 2>/dev/null)
-  REPLY=${#out}
-}
-
 # Formatted duration in $REPLY.
 jjprompt_human_time() {
   local -i t=$1 d h m s
@@ -53,17 +46,36 @@ jjprompt_vcs_render() {
     if (( COLUMNS > 0 && description_width > COLUMNS / 2 )); then
       description_width=$(( COLUMNS / 2 > 0 ? COLUMNS / 2 : 1 ))
     fi
-    # Unit-separated fields: change ID, bookmarks, markers, description.
+    # One jj call: each commit emits a record per set it belongs to.
+    #   W  working copy: change ID, bookmarks, markers, description
+    #   A  ahead of trunk; an empty working copy doesn't count
+    #   B  behind trunk
+    #   N  nearest ancestor bookmarks
+    local ahead='trunk()..@ ~ (@ & empty())' behind='@..trunk()' nearest='heads(::@ & bookmarks())'
     local out
-    out=$(command jj log --ignore-working-copy --no-graph --color=never -r @ -T \
-      'change_id.shortest(8) ++ "\x1f" ++ local_bookmarks.join(" ") ++ "\x1f" ++ separate(" ", if(conflict, "✗"), if(divergent, "↯"), if(parents.len() > 1, "⌥"), if(empty, "∅")) ++ "\x1f" ++ truncate_end('"$description_width"', coalesce(description.first_line(), "(no description)"), "…")' \
+    out=$(command jj log --ignore-working-copy --no-graph --color=never \
+      -r "@ | ($ahead) | ($behind) | ($nearest)" -T \
+      'if(self.contained_in("@"), "W" ++ change_id.shortest(8) ++ "\x1f" ++ local_bookmarks.join(" ") ++ "\x1f" ++ separate(" ", if(conflict, "✗"), if(divergent, "↯"), if(parents.len() > 1, "⌥"), if(empty, "∅")) ++ "\x1f" ++ truncate_end('"$description_width"', coalesce(description.first_line(), "(no description)"), "…") ++ "\x1e")
+       ++ if(self.contained_in("'"$ahead"'"), "A\x1e")
+       ++ if(self.contained_in("'"$behind"'"), "B\x1e")
+       ++ if(self.contained_in("'"$nearest"'"), "N" ++ local_bookmarks.join(",") ++ "\x1e")' \
       2>/dev/null) || return
-    [[ -z $out ]] && return
     # Escape literal '%' for prompt expansion.
     out=${out//\%/%%}
-    local cid=${out%%$'\x1f'*}; out=${out#*$'\x1f'}
-    local bm=${out%%$'\x1f'*}; out=${out#*$'\x1f'}
-    local markers=${out%%$'\x1f'*} desc=${out#*$'\x1f'}
+    local rec wc='' near=''
+    local -i nahead=0 nbehind=0
+    for rec in ${(ps:\x1e:)out}; do
+      case $rec[1] in
+        W) wc=${rec[2,-1]} ;;
+        A) (( nahead++ )) ;;
+        B) (( nbehind++ )) ;;
+        N) near+="${near:+ }${rec[2,-1]}" ;;
+      esac
+    done
+    [[ -z $wc ]] && return
+    local cid=${wc%%$'\x1f'*}; wc=${wc#*$'\x1f'}
+    local bm=${wc%%$'\x1f'*}; wc=${wc#*$'\x1f'}
+    local markers=${wc%%$'\x1f'*} desc=${wc#*$'\x1f'}
 
     # Add colors after escaping repository text.
     local rest='' m
@@ -77,21 +89,12 @@ jjprompt_vcs_render() {
     done
     rest+=" %F{244}${desc}%f"
 
-    # Fall back to the nearest ancestor bookmarks.
-    if [[ -z $bm ]]; then
-      local near
-      near=$(command jj log --ignore-working-copy --no-graph --color=never -r 'heads(::@ & bookmarks())' -T 'local_bookmarks.join(",") ++ " "' 2>/dev/null)
-      near=${near% }
-      [[ -n $near ]] && bm=${near//\%/%%}
-    fi
+    [[ -z $bm ]] && bm=$near
     [[ -n $bm ]] && bm=" %F{green}${bm}%f"
 
-    # Don't count an empty working copy as ahead of trunk.
     local arrows=''
-    jjprompt_revcount 'trunk()..@ ~ (@ & empty())'
-    (( REPLY )) && arrows+="⇡${REPLY}"
-    jjprompt_revcount '@..trunk()'
-    (( REPLY )) && arrows+="⇣${REPLY}"
+    (( nahead )) && arrows+="⇡${nahead}"
+    (( nbehind )) && arrows+="⇣${nbehind}"
     [[ -n $arrows ]] && arrows=" %F{cyan}${arrows}%f"
 
     jjprompt_vcs=" %F{244}•%f %F{magenta}${cid}%f${bm}${rest}${arrows}"
