@@ -30,3 +30,33 @@ function cdr() {
         || { print -u2 'cdr: not in a repository'; return 1 }
     cd -- "$root"
 }
+
+# fzf pickers that insert at the cursor: ^Xb a bookmark, ^Xj a change ID.
+function _jj_pick_insert() {
+    [[ -n $1 ]] && LBUFFER+=$1
+    zle reset-prompt
+}
+
+function jj-pick-bookmark() {
+    local pick
+    pick=$(command jj bookmark list --ignore-working-copy -T 'if(!remote, name ++ "\n")' 2>/dev/null \
+        | fzf --height=40% --reverse \
+              --preview 'jj log --ignore-working-copy --color=always --limit 15 -r "::{}"')
+    _jj_pick_insert "$pick"
+}
+
+function jj-pick-change() {
+    local pick
+    pick=$(command jj log --ignore-working-copy --no-graph --color=always \
+            -T 'change_id.shortest(8) ++ " " ++ separate(" ", local_bookmarks, coalesce(description.first_line(), "(no description)")) ++ "\n"' 2>/dev/null \
+        | fzf --ansi --height=40% --reverse \
+              --preview 'jj show --ignore-working-copy --color=always --stat {1}')
+    _jj_pick_insert "${pick%% *}"
+}
+
+if (( $+commands[fzf] && $+commands[jj] )); then
+    zle -N jj-pick-bookmark
+    zle -N jj-pick-change
+    bindkey '^Xb' jj-pick-bookmark
+    bindkey '^Xj' jj-pick-change
+fi
