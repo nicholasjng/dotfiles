@@ -50,7 +50,9 @@ bindkey "^[[F" end-of-line
 bindkey "^H"   backward-kill-word
 bindkey -M menuselect '?' history-incremental-search-forward
 bindkey -M menuselect '/' history-incremental-search-backward
-bindkey -s "^x" "^usource $ZDOTDIR/.zshrc\n"
+
+# Replace the shell rather than re-sourcing config into a live one.
+function reload() { exec zsh -l }
 
 case "$(uname -s)" in
     Darwin) alias ls='ls -G' ;;
