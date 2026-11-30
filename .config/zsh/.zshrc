@@ -35,6 +35,7 @@ function _plug() {
     for f in "$plugin_dir/$plugin_name.plugin.zsh" "$plugin_dir/$plugin_name.zsh" "$plugin_dir/init.zsh"; do
         [[ -f "$f" ]] && { source "$f"; return; }
     done
+    print -u2 "zsh: plugin $plugin_name not found; run zsh_update_plugins"
 }
 
 _plug "zsh-autosuggestions"
