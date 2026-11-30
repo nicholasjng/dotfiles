@@ -64,6 +64,7 @@ failed=()
 # `|| [[ -n … ]]` also reads a last line with no trailing newline.
 while read -r url package _ || [[ -n "${url:-}" ]]; do
     [[ -z "$url" || "$url" == \#* ]] && continue
+    [[ "$package" == \#* ]] && package=''
     name="${package:-$(basename "${url%.git}")}"
 
     if [[ "$mode" == missing ]] && grep -q "^$name v" <<<"$installed"; then
