@@ -1,4 +1,7 @@
 ZPLUGIN_DIR="${ZDOTDIR}/plugins"
+ZSH_STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/zsh"
+ZSH_CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+[[ -d $ZSH_STATE_DIR && -d $ZSH_CACHE_DIR ]] || mkdir -p "$ZSH_STATE_DIR" "$ZSH_CACHE_DIR"
 typeset -gU fpath
 
 # Options
@@ -6,7 +9,7 @@ unsetopt BEEP
 setopt AUTO_CD GLOB_DOTS NOMATCH MENU_COMPLETE EXTENDED_GLOB INTERACTIVE_COMMENTS APPEND_HISTORY
 
 # History
-HISTFILE="$ZDOTDIR/.zsh_history"
+HISTFILE="$ZSH_STATE_DIR/history"
 HISTSIZE=50000
 SAVEHIST=50000
 setopt BANG_HIST EXTENDED_HISTORY HIST_EXPIRE_DUPS_FIRST HIST_IGNORE_DUPS HIST_IGNORE_ALL_DUPS \
@@ -24,7 +27,7 @@ if (( $+commands[brew] )); then
     fpath+=("$BREW_PREFIX/share/zsh/site-functions")
 fi
 autoload -Uz compinit
-compinit -d "$ZDOTDIR/.zcompdump"
+compinit -d "$ZSH_CACHE_DIR/zcompdump"
 
 # Plugins
 function _plug() {
