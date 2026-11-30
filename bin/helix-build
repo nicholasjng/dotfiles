@@ -41,9 +41,17 @@ HELIX_SRC="$(cd "$HELIX_SRC" && pwd)"
 
 info "Building (cargo build --release)... this can take a while."
 # Embed the runtime path and build grammars separately.
-HELIX_DEFAULT_RUNTIME="$HELIX_SRC/runtime" HELIX_DISABLE_AUTO_GRAMMAR_BUILD=1 \
+if ! HELIX_DEFAULT_RUNTIME="$HELIX_SRC/runtime" HELIX_DISABLE_AUTO_GRAMMAR_BUILD=1 \
     cargo build --release --locked --package helix-term \
-    --target-dir "$HELIX_SRC/target" --manifest-path "$HELIX_SRC/Cargo.toml"
+    --target-dir "$HELIX_SRC/target" --manifest-path "$HELIX_SRC/Cargo.toml"; then
+    if [[ "$updated" == true ]]; then
+        # The old binary is still installed; give it back its runtime.
+        error "Build failed. Restoring the previous checkout."
+        git -C "$HELIX_SRC" update-ref refs/remotes/origin/master "$checkout_head"
+        git -C "$HELIX_SRC" reset --hard --quiet "$checkout_head"
+    fi
+    exit 1
+fi
 
 info "Fetching and building grammars..."
 HELIX_RUNTIME="$HELIX_SRC/runtime" "$HELIX_SRC/target/release/hx" --grammar fetch --strict
