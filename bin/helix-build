@@ -10,7 +10,7 @@ HELIX_SRC="${HELIX_SRC:-$HOME/.local/src/helix}"
 HELIX_REPO="https://github.com/helix-editor/helix"
 
 if ! command -v cargo >/dev/null; then
-    error "cargo not found. Install the Rust toolchain first (e.g. via rustup)."
+    error "cargo not found. Install the Rust toolchain first (brew bundle installs it)."
     exit 1
 fi
 

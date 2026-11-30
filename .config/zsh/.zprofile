@@ -43,7 +43,7 @@ if [[ -z "$LESSOPEN" ]] && (( $#commands[(i)lesspipe(|.sh)] )); then
 fi
 
 # Drop stale PATH entries injected by macOS path_helper.
-function prune_path() {
+() {
   local -a kept
   local dir
   for dir in $path; do
@@ -51,4 +51,3 @@ function prune_path() {
   done
   path=($kept)
 }
-prune_path

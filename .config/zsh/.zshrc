@@ -43,7 +43,6 @@ _plug "zsh-autosuggestions"
 _plug "jj-prompt"
 
 # Key bindings
-autoload -Uz colors && colors
 autoload -U up-line-or-beginning-search down-line-or-beginning-search
 zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
@@ -73,7 +72,7 @@ esac
 # Tools
 (( $+commands[fzf] )) && eval "$(fzf --zsh)"
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
-command -v picky >/dev/null && eval "$(picky completions zsh)"
+(( $+commands[picky] )) && eval "$(picky completions zsh)"
 # fzf's default walker skips dotfiles; fd also honours ignore files.
 if (( $+commands[fd] )); then
     export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git --exclude .jj'
