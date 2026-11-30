@@ -11,3 +11,9 @@ diff-invocation-mode = "file-by-file"
 
 [git]
 ignore-files = ["lfs"]
+
+[aliases]
+# Fetch, then rebase the current branch onto trunk.
+sync = ["util", "exec", "--", "sh", "-c", "jj git fetch && jj rebase -b @ -o 'trunk()'"]
+# Advance the nearest bookmark and push it; arguments go to `bookmark advance`.
+ship = ["util", "exec", "--", "sh", "-c", 'jj bookmark advance "$@" && jj git push', "jj-ship"]
